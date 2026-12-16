@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tanishq Old Gold Calculator</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #f5f1e9; color: #292929;
+}
+.container {
+  max-width: 480px; margin: auto;
+  background: white; padding: 22px;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px #00000015;
+}
+h2 { text-align: center; color: #8b632e; margin-bottom: 5px; }
+.subtitle { text-align: center; font-size: 13px; color: #777; }
+label { display: block; margin-top: 18px; font-weight: bold; }
+input, select {
+  width: 100%; padding: 13px; margin-top: 7px;
+  border: 1px solid #ccc; border-radius: 8px;
+  font-size: 16px; background: white;
+}
+.tabs { display: flex; gap: 10px; margin-top: 20px; }
+.tabs button {
+  flex: 1; padding: 13px; border: 1px solid #98713e;
+  border-radius: 8px; background: white; color: #765126;
+  font-weight: bold;
+}
+.tabs button.active { background: #8b632e; color: white; }
+.result {
+  background: #f7f0e5; padding: 18px;
+  border-radius: 10px; margin-top: 22px;
+}
+.result p { margin: 8px 0; }
+.amount {
+  font-size: 27px; font-weight: bold;
+  color: #765126; text-align: center;
+  margin-top: 12px;
+}
+.actions { display: flex; gap: 10px; margin-top: 18px; }
+.actions button {
+  flex: 1; padding: 13px; border: 0;
+  border-radius: 8px; font-size: 15px;
+  font-weight: bold; background: #8b632e; color: white;
+}
+.actions button.reset { background: #555; }
+.note { font-size: 11px; color: #777; line-height: 1.5; margin-top: 18px; }
+.footer { text-align: center; font-size: 12px; color: #8b632e; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>TANISHQ</h2>
+  <div class="subtitle">OLD GOLD EXCHANGE CALCULATOR</div>
+  <div class="footer">HARMU ROAD · RANCHI</div>
+
+  <div class="tabs">
+    <button id="gep" class="active" onclick="setType('GEP')">GEP</button>
+    <button id="tep" onclick="setType('TEP')">TEP</button>
+  </div>
+
+  <label>Gold Weight (grams)</label>
+  <input id="weight" type="number" min="0.001" step="0.001" placeholder="Enter weight">
+
+  <label>Tested Gold Purity (Karat)</label>
+  <input id="purity" type="number" min="9" max="22" step="0.01" placeholder="Example: 22">
+
+  <label>Today's 22K Gold Rate (₹ per gram)</label>
+  <input id="rate" type="number" min="0.01" step="0.01" placeholder="Enter today's rate">
+
+  <div class="result">
+    <p>Exchange Type: <strong id="typeText">GEP</strong></p>
+    <p>Purity-adjusted rate: <strong id="adjusted">₹0.00/g</strong></p>
+    <p>Deduction: <strong id="deduction">0%</strong></p>
+    <p>Deduction Amount: <strong id="deductionAmount">₹0.00</strong></p>
+    <hr>
+    <p style="text-align:center">Estimated Exchange Value</p>
+    <div class="amount" id="total">₹0.00</div>
+  </div>
+
+  <div class="actions">
+    <button onclick="copyEstimate()">Copy Estimate</button>
+    <button class="reset" onclick="resetCalc()">Reset</button>
+  </div>
+
+  <div class="note">
+    This is an indicative calculation only. Final exchange value is subject
+    to actual purity testing, weight verification and applicable company
+    policies. Enter the current approved 22K rate manually.
+    GEP deductions are applied as configured. TEP is shown with zero
+    deduction as specified for this demo.
+  </div>
+</div>
+
+<script>
+let exchangeType = "GEP";
+let latestEstimate = "";
+
+function setType(type) {
+  exchangeType = type;
+  document.getElementById("gep").classList.toggle("active", type === "GEP");
+  document.getElementById("tep").classList.toggle("active", type === "TEP");
+  document.getElementById("typeText").textContent = type;
+  calculate();
+}
+
+function getDeduction(purity) {
+  if (purity === 22) return 0;
+  if (purity >= 20) return 1;
+  if (purity >= 19) return 2;
+  if (purity >= 9) return 3;
+  return null;
+}
+
+function money(value) {
+  return "₹" + value.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+}
+
+function calculate() {
+  const weight = Number(document.getElementById("weight").value);
+  const purity = Number(document.getElementById("purity").value);
+  const rate = Number(document.getElementById("rate").value);
+
+  if (!(weight > 0 && purity >= 9 && purity <= 22 && rate > 0)) {
+    document.getElementById("adjusted").textContent = "₹0.00/g";
+    document.getElementById("deduction").textContent = "0%";
+    document.getElementById("deductionAmount").textContent = "₹0.00";
+    document.getElementById("total").textContent = "₹0.00";
+    latestEstimate = "";
+    return;
+  }
+
+  const adjustedRate = rate * purity / 22;
+  const slab = getDeduction(purity);
+
+  if (slab === null) return;
+
+  const deductionPercent = exchangeType === "GEP" ? slab : 0;
+  const grossValue = weight * adjustedRate;
+  const deductionValue = grossValue * deductionPercent / 100;
+  const finalValue = grossValue - deductionValue;
+
+  document.getElementById("adjusted").textContent = money(adjustedRate) + "/g";
+  document.getElementById("deduction").textContent = deductionPercent + "%";
+  document.getElementById("deductionAmount").textContent = money(deductionValue);
+  document.getElementById("total").textContent = money(finalValue);
+
+  latestEstimate =
+    "TANISHQ OLD GOLD EXCHANGE ESTIMATE\n" +
+    "Type: " + exchangeType + "\n" +
+    "Weight: " + weight + " g\n" +
+    "Purity: " + purity + "K\n" +
+    "22K Rate: " + money(rate) + "/g\n" +
+    "Purity-adjusted rate: " + money(adjustedRate) + "/g\n" +
+    "Deduction: " + deductionPercent + "%\n" +
+    "Estimated Value: " + money(finalValue) + "\n" +
+    "Indicative estimate only; subject to verification.";
+}
+
+function copyEstimate() {
+  if (!latestEstimate) {
+    alert("Please enter valid weight, purity and gold rate first.");
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(latestEstimate)
+      .then(() => alert("Estimate copied!"))
+      .catch(() => alert("Please use your browser's copy option."));
+  } else {
+    alert("Clipboard is not available in this browser.");
+  }
+}
+
+function resetCalc() {
+  document.getElementById("weight").value = "";
+  document.getElementById("purity").value = "";
+  document.getElementById("rate").value = "";
+  calculate();
+}
+
+["weight", "purity", "rate"].forEach(id => {
+  document.getElementById(id).addEventListener("input", calculate);
+});
+</script>
+</body>
+</html>
